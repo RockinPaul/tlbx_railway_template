@@ -45,7 +45,7 @@ Two services build from this template's repository, each from its own directory:
   self-signed and the hop never leaves Railway's private network. It passes the client's Host
   through verbatim: tlbx compares the browser's Origin against that Host on scheme, host and port,
   so a rewritten Host makes every WebSocket the interface opens fail while the page still loads.
-- **tlbx v11.1.8** — the server and your shells, built on a Node base image because the coding agents people
+- **tlbx v11.6.0** — the server and your shells, built on a Node base image because the coding agents people
   run inside tlbx are npm packages. The upstream project publishes no container image, so the
   template installs the .NET 11 Native AOT release (`mt`, `mthost`, `mtagenthost`) and checks it
   against a pinned digest; no separate .NET runtime is needed. Your home
