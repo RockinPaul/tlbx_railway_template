@@ -5,16 +5,16 @@
 # people run inside tlbx (Claude Code, Codex, Gemini CLI, OpenCode) are npm packages.
 FROM node:22-bookworm-slim
 
-ARG TLBX_VERSION=v11.1.8
+ARG TLBX_VERSION=v11.6.0
 # sha256 of the release tarball itself. The SHA256SUMS.txt inside the archive only
 # checks the archive against itself, so it is not a supply-chain check on the download.
-ARG TLBX_SHA256_AMD64=c7ad8681609c89fe94f5a2a4e1ac02ce35a362f751932b2c6da683f867bbc259
-ARG TLBX_SHA256_ARM64=32922856bb0b2eb9405e17e0d50905e90181ca91b7cb17ed8d7d21fd879a6299
+ARG TLBX_SHA256_AMD64=b6667deba142fb0d105e444aaccc7bdb31cb25476fede04bffa7c783057e4e82
+ARG TLBX_SHA256_ARM64=ea261816d9098c53ce336956c471dc2d5c41e74aa152a0f291e8693938b2ec0b
 # mise gives the box any toolchain (python, go, rust, another node) without rebuilding
 # this image. Its data lives under HOME, which is on the volume, so installs persist.
-ARG MISE_VERSION=v2026.11.9
-ARG MISE_SHA256_AMD64=23ba592fcbc61f057e2b82c1eafd085832712ba0c759b714ca16cd06babca378
-ARG MISE_SHA256_ARM64=cf2900bfb4279f8d8f8a19d5c27bf1bde826b3e742182f3f67511c588498c786
+ARG MISE_VERSION=v2026.12.1
+ARG MISE_SHA256_AMD64=30df70ba1573f1a904d34ca07f2004a48f7ceb134b4d4fc2b716d33bca6ccaa6
+ARG MISE_SHA256_ARM64=59cdec694a1d3f51106732c914740b79e8505c9f003e340f2e3af09757cc70b5
 ARG TARGETARCH
 
 # The release bundles .NET 11 Native AOT executables (mt, mthost, mtagenthost),

@@ -13,7 +13,7 @@ directory, repositories and tool installs across redeploys.
 | `caddy` | `caddy:2.11.9-alpine` | **yes** | The only way in. Terminates Railway's plain HTTP and proxies to tlbx over HTTPS. |
 | `tlbx` | `node:22-bookworm-slim` + pinned `mt` binary | no | The server, your shells, and the volume at `/data`. |
 
-This pins tlbx **v11.1.8**. Upstream publishes no container image, so `tlbx/Dockerfile` installs the release archive and
+This pins tlbx **v11.6.0**. Upstream publishes no container image, so `tlbx/Dockerfile` installs the release archive and
 verifies it against a pinned sha256. The base is a Node image on purpose: the coding agents people
 run inside tlbx (Claude Code, Codex, Gemini CLI, OpenCode) are npm packages.
 
@@ -76,7 +76,7 @@ not:
 **Docker inside the box.** Railway containers are not privileged, so agents that want to build or
 run containers cannot.
 
-App previews in v11.1.8 share the main listener and derive their origin from the request's scheme
+App previews (since v11.1.8) share the main listener and derive their origin from the request's scheme
 and Host. They no longer require a second public port; Caddy forwards the preview routes along
 with the rest of the app. Local Connect is optional: ordinary password login through Caddy needs
 no peer pairing.
@@ -109,13 +109,25 @@ long generated password, and prefer Railway's private networking or a VPN if you
 Bump `TLBX_VERSION` in `tlbx/Dockerfile` **and** the matching `TLBX_SHA256_*` digests, then push.
 
 Upstream releases several times a day and marks most of them prerelease; pin a stable tag. At the
-time of writing this template pins `v11.1.8`.
+time of writing this template pins `v11.6.0`, the second stable tag after `v11.1.8`.
 
 The archive bundles `mt`, `mthost` and `mtagenthost`, built with .NET 11 Native AOT. No separate
 .NET runtime is installed. The Linux executables link libc and libm; native SQLite and Skia
 libraries are embedded and extracted by tlbx. `TLBX_SETTINGS_DIR`, the startup CLI flags,
 PBKDF2 password storage and persisted certificate handling remain supported in this tag.
-The v11.1.8 archive reports `mt` 11.1.8 and helper versions `mthost` / `mtagenthost` 11.1.7.
+The v11.6.0 archive reports `mt` 11.6.0 and helper versions `mthost` / `mtagenthost` 11.5.22.
+
+### Upgrade notes (2026-12-02: tlbx v11.6.0, mise 2026.12.1)
+
+Redeploying keeps everything on `/data`: password, certificate fingerprint, home directory and
+mise installs. Running sessions end, as on every redeploy. tlbx v11.5.0 and v11.6.0 change the
+interface and agent features; the same-origin check, login API and startup flags this template
+uses are unchanged. mise 2026.11.15 removed the `ubi:` backend, and 2026.12.0 removed the
+`env.mise.*` directive spelling, `value`/`values` in `_.file`/`_.path`/`_.source` tables and
+the `shorthands_file` setting. If your global config in `/data/mise/config` uses any of those,
+switch to the replacements in the
+[2026.11.15](https://github.com/jdx/mise/releases/tag/v2026.11.15) and
+[2026.12.0](https://github.com/jdx/mise/releases/tag/v2026.12.0) release notes.
 
 ## Files
 
