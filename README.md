@@ -126,6 +126,14 @@ works, and a shorthand whose other backends you disabled now fails), `mise lock`
 warning when a pypi tool's uv is configured but not installed (2026.12.6), and an empty `CI`, `CI=0`
 and `CI=false` no longer count as CI (2026.12.17).
 
+One thing a redeploy does not keep, on this pin and on the earlier ones: the certificate's private
+key. tlbx encrypts `/data/tlbx/tlbx.key.enc` with a key derived from `/etc/machine-id`, or from the
+hostname when that file is missing, as it is in this image. Every Railway deployment gets a new
+hostname, so after a redeploy tlbx logs `Certificate load failed` and serves an "emergency fallback
+certificate". Nothing changes for the browser, because the gateway does not verify that hop, but the
+fingerprint the entrypoint prints at boot is then not the certificate in use. Measured on 2026-12-27
+with the previous image and with this one.
+
 tlbx v12 (stable since v12.4.5) is not a pin bump for this template. Its release archive is laid out
 differently: the server is `tlbx-server`, started by a `tlbx` supervisor, and the `mt` it still ships
 is a v11-to-v12 migration helper that on Linux hands over to `systemd-run` and `tlbx setup`, which a
