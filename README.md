@@ -117,6 +117,22 @@ libraries are embedded and extracted by tlbx. `TLBX_SETTINGS_DIR`, the startup C
 PBKDF2 password storage and persisted certificate handling remain supported in this tag.
 The v11.6.0 archive reports `mt` 11.6.0 and helper versions `mthost` / `mtagenthost` 11.5.22.
 
+### Upgrade notes (2026-12-27: mise 2026.12.18, tlbx stays on v11.6.0)
+
+Only mise moves. Redeploying keeps everything on `/data`, and tools installed with the older mise
+keep working. What changes concerns tools you added yourself: the registry no longer falls back to
+third-party asdf plugins (2026.12.3; installed plugins stay, an explicit `asdf:owner/repo` key still
+works, and a shorthand whose other backends you disabled now fails), `mise lock` fails instead of
+warning when a pypi tool's uv is configured but not installed (2026.12.6), and an empty `CI`, `CI=0`
+and `CI=false` no longer count as CI (2026.12.17).
+
+tlbx v12 (stable since v12.4.5) is not a pin bump for this template. Its release archive is laid out
+differently: the server is `tlbx-server`, started by a `tlbx` supervisor, and the `mt` it still ships
+is a v11-to-v12 migration helper that on Linux hands over to `systemd-run` and `tlbx setup`, which a
+container does not have. `tlbx/Dockerfile` and `tlbx/entrypoint.sh` call `mt` for the version check,
+the certificate, the password and the server itself, so moving to v12 means porting both and
+rehearsing the settings migration on an existing volume.
+
 ### Upgrade notes (2026-12-02: tlbx v11.6.0, mise 2026.12.1)
 
 Redeploying keeps everything on `/data`: password, certificate fingerprint, home directory and
