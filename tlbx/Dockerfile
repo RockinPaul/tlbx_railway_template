@@ -12,9 +12,9 @@ ARG TLBX_SHA256_AMD64=b6667deba142fb0d105e444aaccc7bdb31cb25476fede04bffa7c78305
 ARG TLBX_SHA256_ARM64=ea261816d9098c53ce336956c471dc2d5c41e74aa152a0f291e8693938b2ec0b
 # mise gives the box any toolchain (python, go, rust, another node) without rebuilding
 # this image. Its data lives under HOME, which is on the volume, so installs persist.
-ARG MISE_VERSION=v2026.12.1
-ARG MISE_SHA256_AMD64=30df70ba1573f1a904d34ca07f2004a48f7ceb134b4d4fc2b716d33bca6ccaa6
-ARG MISE_SHA256_ARM64=59cdec694a1d3f51106732c914740b79e8505c9f003e340f2e3af09757cc70b5
+ARG MISE_VERSION=v2026.12.18
+ARG MISE_SHA256_AMD64=242c1857896a8784cc23591a21edbd31cfe868e362946e01e5afee5106bb7b23
+ARG MISE_SHA256_ARM64=b5879cc14029d1841f5ef1123052fb4ab1ac0feb720ed1a7e4fd034553963e63
 ARG TARGETARCH
 
 # The release bundles .NET 11 Native AOT executables (mt, mthost, mtagenthost),
