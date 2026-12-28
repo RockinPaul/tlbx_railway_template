@@ -11,9 +11,9 @@ directory, repositories and tool installs across redeploys.
 | Service | Image | Public | Role |
 |---|---|---|---|
 | `caddy` | `caddy:2.11.9-alpine` | **yes** | The only way in. Terminates Railway's plain HTTP and proxies to tlbx over HTTPS. |
-| `tlbx` | `node:22-bookworm-slim` + pinned `mt` binary | no | The server, your shells, and the volume at `/data`. |
+| `tlbx` | `node:22-bookworm-slim` + pinned `tlbx-server` binary | no | The server, your shells, and the volume at `/data`. |
 
-This pins tlbx **v11.6.0**. Upstream publishes no container image, so `tlbx/Dockerfile` installs the release archive and
+This pins tlbx **v12.27.6**. Upstream publishes no container image, so `tlbx/Dockerfile` installs the release archive and
 verifies it against a pinned sha256. The base is a Node image on purpose: the coding agents people
 run inside tlbx (Claude Code, Codex, Gemini CLI, OpenCode) are npm packages.
 
@@ -99,7 +99,7 @@ long generated password, and prefer Railway's private networking or a VPN if you
 1. Copy `TLBX_PASSWORD` from the `tlbx` service's variables — it was generated for you.
 2. Open the `caddy` service's URL and sign in.
 3. The browser will trust Railway's certificate, not tlbx's. The fingerprint-verification workflow
-   in upstream's documentation (`mt --fingerprint`) applies to a direct connection, not to this one:
+   in upstream's documentation (`tlbx-server --fingerprint`) applies to a direct connection, not to this one:
    here the gateway is the trust boundary.
 4. To install an agent: open a terminal and `npm i -g` it. It lands in `/data/npm-global` and
    survives redeploys.
@@ -108,38 +108,32 @@ long generated password, and prefer Railway's private networking or a VPN if you
 
 Bump `TLBX_VERSION` in `tlbx/Dockerfile` **and** the matching `TLBX_SHA256_*` digests, then push.
 
-Upstream releases several times a day and marks most of them prerelease; pin a stable tag. At the
-time of writing this template pins `v11.6.0`, the second stable tag after `v11.1.8`.
+Upstream releases almost daily; pin a stable tag. This template pins `v12.27.6`.
 
-The archive bundles `mt`, `mthost` and `mtagenthost`, built with .NET 11 Native AOT. No separate
-.NET runtime is installed. The Linux executables link libc and libm; native SQLite and Skia
-libraries are embedded and extracted by tlbx. `TLBX_SETTINGS_DIR`, the startup CLI flags,
-PBKDF2 password storage and persisted certificate handling remain supported in this tag.
-The v11.6.0 archive reports `mt` 11.6.0 and helper versions `mthost` / `mtagenthost` 11.5.22.
+The archive holds .NET 11 Native AOT executables; no separate .NET runtime is installed. This image
+runs `tlbx-server`, which starts `tlbx-pty` and `tlbx-agent` for each session, the same way upstream's
+hardened systemd unit does. The archive's `tlbx` and `mt` are the supervisor and a v11 migration
+helper. They install system services and apply in-app updates, so they are not on `PATH` here:
+update by changing the pin and redeploying.
 
-### Upgrade notes (2026-12-27: mise 2026.12.18, tlbx stays on v11.6.0)
+### Upgrade notes (2026-12-28: tlbx v12.27.6, mise 2026.12.20)
 
-Only mise moves. Redeploying keeps everything on `/data`, and tools installed with the older mise
-keep working. What changes concerns tools you added yourself: the registry no longer falls back to
-third-party asdf plugins (2026.12.3; installed plugins stay, an explicit `asdf:owner/repo` key still
-works, and a shorthand whose other backends you disabled now fails), `mise lock` fails instead of
-warning when a pypi tool's uv is configured but not installed (2026.12.6), and an empty `CI`, `CI=0`
-and `CI=false` no longer count as CI (2026.12.17).
+Redeploy as usual. The password, settings, home directory and installed tools on `/data` stay;
+running sessions end, as on every redeploy. This was tested on Railway from a v11.6.0 volume.
 
-One thing a redeploy does not keep, on this pin and on the earlier ones: the certificate's private
-key. tlbx encrypts `/data/tlbx/tlbx.key.enc` with a key derived from `/etc/machine-id`, or from the
-hostname when that file is missing, as it is in this image. Every Railway deployment gets a new
-hostname, so after a redeploy tlbx logs `Certificate load failed` and serves an "emergency fallback
-certificate". Nothing changes for the browser, because the gateway does not verify that hop, but the
-fingerprint the entrypoint prints at boot is then not the certificate in use. Measured on 2026-12-27
-with the previous image and with this one.
-
-tlbx v12 (stable since v12.4.5) is not a pin bump for this template. Its release archive is laid out
-differently: the server is `tlbx-server`, started by a `tlbx` supervisor, and the `mt` it still ships
-is a v11-to-v12 migration helper that on Linux hands over to `systemd-run` and `tlbx setup`, which a
-container does not have. `tlbx/Dockerfile` and `tlbx/entrypoint.sh` call `mt` for the version check,
-the certificate, the password and the server itself, so moving to v12 means porting both and
-rehearsing the settings migration on an existing volume.
+- **The certificate is replaced once, then stays.** tlbx encrypts its private key with
+  `/etc/machine-id`, or with the hostname when that file is missing, as it was in this image. Every
+  deployment has a new hostname, so earlier versions of this template lost the key on each redeploy
+  and served an emergency certificate. The entrypoint now keeps a machine id in
+  `/data/tlbx/machine-id`. Browsers never see this certificate, because the gateway does not verify
+  that hop.
+- **`mt` is gone from `PATH`.** Scripts that call it should call `tlbx-server`, which takes the same
+  options.
+- To go back to v11.6.0, restore a volume backup taken before the upgrade; running v11 on a volume
+  that v12 has used was not tested.
+- mise: the registry no longer falls back to third-party asdf plugins (2026.12.3), `mise lock` fails
+  instead of warning when a pypi tool's uv is configured but not installed (2026.12.6), and an empty
+  `CI`, `CI=0` and `CI=false` no longer count as CI (2026.12.17).
 
 ### Upgrade notes (2026-12-02: tlbx v11.6.0, mise 2026.12.1)
 
@@ -157,7 +151,7 @@ switch to the replacements in the
 
 ```
 tlbx/Dockerfile      pinned release binary + mise, both verified by sha256, on a Node base
-tlbx/entrypoint.sh   refuses a missing or short password, seeds cert and password, execs mt
+tlbx/entrypoint.sh   refuses a missing or short password, seeds cert and password, execs tlbx-server
 caddy/Caddyfile      health endpoint, HTTPS upstream, Host and X-Forwarded-Proto handling
 caddy/Dockerfile     caddy:2.11.9-alpine
 ```

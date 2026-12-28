@@ -34,25 +34,34 @@ if ! grep -q 'mise activate' "${HOME}/.bashrc" 2>/dev/null; then
     echo "tlbx: seeded mise activation into ${HOME}/.bashrc"
 fi
 
-# --fingerprint succeeds only when a certificate is already configured, which makes
-# it a filename-independent way to ask "do I need to generate one?". The certificate
-# lives in the settings directory, so it survives redeploys with the volume.
-if ! mt --settings-dir "${SETTINGS_DIR}" --fingerprint >/dev/null 2>&1; then
-    echo "tlbx: no certificate yet, generating a self-signed one"
-    mt --settings-dir "${SETTINGS_DIR}" --generate-cert
+# tlbx encrypts the certificate's private key with /etc/machine-id, or with the hostname
+# when that file is missing. This image has none and every Railway deployment gets a new
+# hostname, so the key became unreadable on each redeploy. Keep one id on the volume.
+MACHINE_ID_FILE="${SETTINGS_DIR}/machine-id"
+if [ -s "${MACHINE_ID_FILE}" ] && cp "${MACHINE_ID_FILE}" /etc/machine-id \
+    && tlbx-server --settings-dir "${SETTINGS_DIR}" --fingerprint >/dev/null 2>&1; then
+    echo "tlbx: using the certificate on the volume"
+else
+    # A new volume, or one whose key an earlier version of this template already lost:
+    # replace the certificate, then save the id that opens its key.
+    echo "tlbx: generating a self-signed certificate"
+    tr -d '-' < /proc/sys/kernel/random/uuid > /etc/machine-id
+    tlbx-server --settings-dir "${SETTINGS_DIR}" --generate-cert --force
+    cp /etc/machine-id "${MACHINE_ID_FILE}.new"
+    mv "${MACHINE_ID_FILE}.new" "${MACHINE_ID_FILE}"
 fi
 
 # The Railway variable is the source of truth for the password: it is reapplied on
 # every boot, so a password changed in the web UI is reset by the next redeploy.
 # Change TLBX_PASSWORD in Railway, not in the UI.
-printf '%s\n' "${TLBX_PASSWORD}" | mt --settings-dir "${SETTINGS_DIR}" --set-password >/dev/null
+printf '%s\n' "${TLBX_PASSWORD}" | tlbx-server --settings-dir "${SETTINGS_DIR}" --set-password >/dev/null
 echo "tlbx: password applied from TLBX_PASSWORD"
 
-echo "tlbx: certificate fingerprint $(mt --settings-dir "${SETTINGS_DIR}" --fingerprint 2>/dev/null || echo unknown)"
+echo "tlbx: certificate fingerprint $(tlbx-server --settings-dir "${SETTINGS_DIR}" --fingerprint 2>/dev/null | grep -E '^([0-9A-F]{2}:){31}[0-9A-F]{2}$' || echo unknown)"
 
 # tlbx serves HTTPS only and generates its own certificate, so the gateway reaches
 # it over HTTPS without verification. Nothing but the gateway can route to it.
-exec mt \
+exec tlbx-server \
     --settings-dir "${SETTINGS_DIR}" \
     --port "${PORT:-8080}" \
     --bind "${TLBX_BIND:-::}" \

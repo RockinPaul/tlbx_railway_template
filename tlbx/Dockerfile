@@ -5,20 +5,23 @@
 # people run inside tlbx (Claude Code, Codex, Gemini CLI, OpenCode) are npm packages.
 FROM node:22-bookworm-slim
 
-ARG TLBX_VERSION=v11.6.0
+ARG TLBX_VERSION=v12.27.6
 # sha256 of the release tarball itself. The SHA256SUMS.txt inside the archive only
 # checks the archive against itself, so it is not a supply-chain check on the download.
-ARG TLBX_SHA256_AMD64=b6667deba142fb0d105e444aaccc7bdb31cb25476fede04bffa7c783057e4e82
-ARG TLBX_SHA256_ARM64=ea261816d9098c53ce336956c471dc2d5c41e74aa152a0f291e8693938b2ec0b
+ARG TLBX_SHA256_AMD64=2e43cf40b593ae3b118b89aae92d5a245ec84ce74f2025b35b848ff4fa02d6e0
+ARG TLBX_SHA256_ARM64=60820b1a7807d790ff7de8841e48702c081d47d3514a7dbe19b6be7ab7bc0854
 # mise gives the box any toolchain (python, go, rust, another node) without rebuilding
 # this image. Its data lives under HOME, which is on the volume, so installs persist.
-ARG MISE_VERSION=v2026.12.18
-ARG MISE_SHA256_AMD64=242c1857896a8784cc23591a21edbd31cfe868e362946e01e5afee5106bb7b23
-ARG MISE_SHA256_ARM64=b5879cc14029d1841f5ef1123052fb4ab1ac0feb720ed1a7e4fd034553963e63
+ARG MISE_VERSION=v2026.12.20
+ARG MISE_SHA256_AMD64=2c3a843e47389f2556cd09751e5f4b863f1e4c8ddfe8b50f83852853cfc6b200
+ARG MISE_SHA256_ARM64=69ce9f96697c82258e71e89d68c0b09a3714d775c94b832e7dd9ddf2225103cc
 ARG TARGETARCH
 
-# The release bundles .NET 11 Native AOT executables (mt, mthost, mtagenthost),
-# including embedded native libraries; no separate .NET runtime is required.
+# The release bundles .NET 11 Native AOT executables, including embedded native libraries;
+# no separate .NET runtime is required. This image runs tlbx-server directly, as upstream's
+# own hardened systemd unit does. The archive's tlbx and mt are the supervisor and its
+# migration helper: they install services and apply in-app updates, which a container
+# replaces with a redeploy, so they are not put on PATH.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git openssh-client tmux \
@@ -39,8 +42,8 @@ RUN set -eux; \
     rm /tmp/tlbx.tar.gz; \
     # the archive ships its own manifest; verify the binaries against it too
     cd /usr/local/lib/tlbx && sha256sum -c SHA256SUMS.txt; \
-    ln -s /usr/local/lib/tlbx/mt /usr/local/bin/mt; \
-    mt --version
+    ln -s /usr/local/lib/tlbx/tlbx-server /usr/local/bin/tlbx-server; \
+    tlbx-server --version
 
 ARG MISE_VERSION
 ARG MISE_SHA256_AMD64
@@ -86,5 +89,5 @@ WORKDIR /data/home
 EXPOSE 8080
 
 COPY --chmod=755 entrypoint.sh /usr/local/bin/railway-entrypoint
-# tini reaps the mthost/mtagenthost subprocess tree; one per terminal session.
+# tini reaps the tlbx-pty/tlbx-agent subprocess tree; one per terminal session.
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/railway-entrypoint"]
